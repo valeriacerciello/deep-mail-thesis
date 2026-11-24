@@ -1,0 +1,258 @@
+Using device: cuda:0
+Expert policies loaded successfully.
+================================================================================
+Starting Deep WARM-MAIL Training
+================================================================================
+Configuration:
+  K (WARM-MAIL iterations): 1
+  Horizon: 16
+  BC Epochs: 20
+  t_max per iteration: 1000
+  Batch size: 32
+  Learning rate: 0.001
+  Gamma (discount): 0.9
+  Beta (exploration): 10.0
+  Temperature (exploration): 1.0
+  Device: cuda:0
+  Image size: 32
+  Feature dim: 128
+  Dataset sizes for BC: [1, 5, 10]
+
+================================================================================
+PHASE 1: Training Player 1
+================================================================================
+pygame 2.6.1 (SDL 2.28.4, Python 3.12.3)
+Hello from the pygame community. https://www.pygame.org/contribute.html
+  0%|          | 0/1 [00:00<?, ?it/s]
+--- Player 1: WARM-MAIL Iteration 1/1 ---
+Initial lambda log-determinant: 294.7309
+
+P1 Epoch 1/1:   0%|          | 0/1000 [00:00<?, ?it/s][Aerror: XDG_RUNTIME_DIR is invalid or not set in the environment.
+
+P1 Epoch 1/1:   0%|          | 1/1000 [00:01<17:16,  1.04s/it][A
+P1 Epoch 1/1:   0%|          | 1/1000 [00:01<17:16,  1.04s/it, logdet_diff=0.41][A
+P1 Epoch 1/1:   0%|          | 2/1000 [00:01<17:15,  1.04s/it, logdet_diff=0.78][A
+P1 Epoch 1/1:   0%|          | 3/1000 [00:01<05:29,  3.02it/s, logdet_diff=0.78][A
+P1 Epoch 1/1:   0%|          | 3/1000 [00:01<05:29,  3.02it/s, logdet_diff=1.10][A
+P1 Epoch 1/1:   0%|          | 4/1000 [00:01<05:29,  3.02it/s, logdet_diff=1.42][A
+P1 Epoch 1/1:   0%|          | 5/1000 [00:01<04:21,  3.80it/s, logdet_diff=1.42][A
+P1 Epoch 1/1:   0%|          | 5/1000 [00:01<04:21,  3.80it/s, logdet_diff=1.68][A
+P1 Epoch 1/1:   1%|          | 6/1000 [00:01<04:21,  3.80it/s, logdet_diff=1.92][A
+P1 Epoch 1/1:   1%|          | 7/1000 [00:01<03:04,  5.38it/s, logdet_diff=1.92][A
+P1 Epoch 1/1:   1%|          | 7/1000 [00:01<03:04,  5.38it/s, logdet_diff=2.14][A
+P1 Epoch 1/1:   1%|          | 8/1000 [00:01<03:04,  5.38it/s, logdet_diff=2.35][A
+P1 Epoch 1/1:   1%|          | 9/1000 [00:01<02:30,  6.58it/s, logdet_diff=2.35][A
+P1 Epoch 1/1:   1%|          | 9/1000 [00:01<02:30,  6.58it/s, logdet_diff=2.60][A
+P1 Epoch 1/1:   1%|          | 10/1000 [00:02<02:30,  6.58it/s, logdet_diff=2.78][A
+P1 Epoch 1/1:   1%|          | 11/1000 [00:02<02:06,  7.82it/s, logdet_diff=2.78][A
+P1 Epoch 1/1:   1%|          | 11/1000 [00:02<02:06,  7.82it/s, logdet_diff=2.98][A
+P1 Epoch 1/1:   1%|          | 12/1000 [00:02<02:06,  7.82it/s, logdet_diff=3.15][A
+P1 Epoch 1/1:   1%|▏         | 13/1000 [00:02<01:49,  9.02it/s, logdet_diff=3.15][A
+P1 Epoch 1/1:   1%|▏         | 13/1000 [00:02<01:49,  9.02it/s, logdet_diff=3.30][A
+P1 Epoch 1/1:   1%|▏         | 14/1000 [00:02<01:49,  9.02it/s, logdet_diff=3.45][A
+P1 Epoch 1/1:   2%|▏         | 15/1000 [00:02<01:38, 10.05it/s, logdet_diff=3.45][A
+P1 Epoch 1/1:   2%|▏         | 15/1000 [00:02<01:38, 10.05it/s, logdet_diff=3.60][A
+P1 Epoch 1/1:   2%|▏         | 16/1000 [00:02<01:37, 10.05it/s, logdet_diff=3.74][A
+P1 Epoch 1/1:   2%|▏         | 17/1000 [00:02<01:31, 10.73it/s, logdet_diff=3.74][A
+P1 Epoch 1/1:   2%|▏         | 17/1000 [00:02<01:31, 10.73it/s, logdet_diff=3.89][A
+P1 Epoch 1/1:   2%|▏         | 18/1000 [00:02<01:31, 10.73it/s, logdet_diff=4.02][A
+P1 Epoch 1/1:   2%|▏         | 19/1000 [00:02<01:25, 11.46it/s, logdet_diff=4.02][A
+P1 Epoch 1/1:   2%|▏         | 19/1000 [00:02<01:25, 11.46it/s, logdet_diff=4.14][A
+P1 Epoch 1/1:   2%|▏         | 20/1000 [00:02<01:25, 11.46it/s, logdet_diff=4.28][A
+P1 Epoch 1/1:   2%|▏         | 21/1000 [00:02<01:23, 11.71it/s, logdet_diff=4.28][A
+P1 Epoch 1/1:   2%|▏         | 21/1000 [00:02<01:23, 11.71it/s, logdet_diff=4.39][A
+P1 Epoch 1/1:   2%|▏         | 22/1000 [00:02<01:23, 11.71it/s, logdet_diff=4.51][A
+                                                                                 [ATrajectories collected: 22
+Final lambda log-determinant: 299.2370
+Log-determinant increase: 4.5061
+Replay buffer size: 160
+Iteration time: 3.1s
+100%|██████████| 1/1 [00:03<00:00,  3.15s/it]100%|██████████| 1/1 [00:03<00:00,  3.15s/it]
+
+Player 1 training completed!
+Final replay buffer size: 160
+Total Player 1 training time: 3.2s
+
+================================================================================
+PHASE 2: Training Player 2
+================================================================================
+Player 2 Training:   0%|          | 0/1 [00:00<?, ?it/s]
+--- Player 2: WARM-MAIL Iteration 1/1 ---
+Initial lambda log-determinant: 294.7309
+
+P2 Epoch 1/1:   0%|          | 0/1000 [00:00<?, ?it/s][A
+P2 Epoch 1/1:   0%|          | 1/1000 [00:00<01:00, 16.64it/s, logdet_diff=0.41][A
+P2 Epoch 1/1:   0%|          | 2/1000 [00:00<00:58, 16.97it/s, logdet_diff=0.41][A
+P2 Epoch 1/1:   0%|          | 2/1000 [00:00<00:58, 16.97it/s, logdet_diff=0.75][A
+P2 Epoch 1/1:   0%|          | 3/1000 [00:00<00:58, 16.97it/s, logdet_diff=1.03][A
+P2 Epoch 1/1:   0%|          | 4/1000 [00:00<00:58, 17.06it/s, logdet_diff=1.03][A
+P2 Epoch 1/1:   0%|          | 4/1000 [00:00<00:58, 17.06it/s, logdet_diff=1.31][A
+P2 Epoch 1/1:   0%|          | 5/1000 [00:00<00:58, 17.06it/s, logdet_diff=1.57][A
+P2 Epoch 1/1:   1%|          | 6/1000 [00:00<01:03, 15.77it/s, logdet_diff=1.57][A
+P2 Epoch 1/1:   1%|          | 6/1000 [00:00<01:03, 15.77it/s, logdet_diff=1.81][A
+P2 Epoch 1/1:   1%|          | 7/1000 [00:00<01:02, 15.77it/s, logdet_diff=2.03][A
+P2 Epoch 1/1:   1%|          | 8/1000 [00:00<01:07, 14.65it/s, logdet_diff=2.03][A
+P2 Epoch 1/1:   1%|          | 8/1000 [00:00<01:07, 14.65it/s, logdet_diff=2.24][A
+P2 Epoch 1/1:   1%|          | 9/1000 [00:00<01:07, 14.65it/s, logdet_diff=2.42][A
+P2 Epoch 1/1:   1%|          | 10/1000 [00:00<01:10, 14.03it/s, logdet_diff=2.42][A
+P2 Epoch 1/1:   1%|          | 10/1000 [00:00<01:10, 14.03it/s, logdet_diff=2.61][A
+P2 Epoch 1/1:   1%|          | 11/1000 [00:00<01:10, 14.03it/s, logdet_diff=2.78][A
+P2 Epoch 1/1:   1%|          | 12/1000 [00:00<01:13, 13.52it/s, logdet_diff=2.78][A
+P2 Epoch 1/1:   1%|          | 12/1000 [00:00<01:13, 13.52it/s, logdet_diff=2.95][A
+P2 Epoch 1/1:   1%|▏         | 13/1000 [00:00<01:13, 13.52it/s, logdet_diff=3.11][A
+P2 Epoch 1/1:   1%|▏         | 14/1000 [00:01<01:23, 11.74it/s, logdet_diff=3.11][A
+P2 Epoch 1/1:   1%|▏         | 14/1000 [00:01<01:23, 11.74it/s, logdet_diff=3.26][A
+P2 Epoch 1/1:   2%|▏         | 15/1000 [00:01<01:23, 11.74it/s, logdet_diff=3.41][A
+P2 Epoch 1/1:   2%|▏         | 16/1000 [00:01<01:23, 11.82it/s, logdet_diff=3.41][A
+P2 Epoch 1/1:   2%|▏         | 16/1000 [00:01<01:23, 11.82it/s, logdet_diff=3.55][A
+P2 Epoch 1/1:   2%|▏         | 17/1000 [00:01<01:23, 11.82it/s, logdet_diff=3.68][A
+P2 Epoch 1/1:   2%|▏         | 18/1000 [00:01<01:20, 12.14it/s, logdet_diff=3.68][A
+P2 Epoch 1/1:   2%|▏         | 18/1000 [00:01<01:20, 12.14it/s, logdet_diff=3.81][A
+P2 Epoch 1/1:   2%|▏         | 19/1000 [00:01<01:20, 12.14it/s, logdet_diff=3.93][A
+P2 Epoch 1/1:   2%|▏         | 20/1000 [00:01<01:19, 12.39it/s, logdet_diff=3.93][A
+P2 Epoch 1/1:   2%|▏         | 20/1000 [00:01<01:19, 12.39it/s, logdet_diff=4.05][A
+P2 Epoch 1/1:   2%|▏         | 21/1000 [00:01<01:19, 12.39it/s, logdet_diff=4.17][A
+P2 Epoch 1/1:   2%|▏         | 22/1000 [00:01<01:17, 12.58it/s, logdet_diff=4.17][A
+P2 Epoch 1/1:   2%|▏         | 22/1000 [00:01<01:17, 12.58it/s, logdet_diff=4.29][A
+P2 Epoch 1/1:   2%|▏         | 23/1000 [00:01<01:17, 12.58it/s, logdet_diff=4.39][A
+                                                                                 [ATrajectories collected: 23
+Final lambda log-determinant: 299.1183
+Log-determinant increase: 4.3874
+Replay buffer size: 160
+Iteration time: 1.8s
+Player 2 Training: 100%|██████████| 1/1 [00:01<00:00,  1.77s/it]Player 2 Training: 100%|██████████| 1/1 [00:01<00:00,  1.77s/it]
+
+Player 2 training completed!
+Final replay buffer size: 160
+Total Player 2 training time: 1.8s
+
+================================================================================
+PHASE 3: Behavioral Cloning
+================================================================================
+Using CNN-based Behavioral Cloning
+Total transitions collected: Player 1=160, Player 2=160
+Total trajectories collected: Player 1=22, Player 2=23
+
+--- Training BC with dataset size: 1 trajectories ---
+Using CNN-based Behavioral Cloning Subset
+Subset samples: Player 1=7, Player 2=7
+Subset trajectories: 1, 1
+Player 1 BC training completed. Final loss: 0.707328
+Player 2 BC training completed. Final loss: 0.684263
+
+--- Training BC with dataset size: 5 trajectories ---
+Using CNN-based Behavioral Cloning Subset
+Subset samples: Player 1=35, Player 2=36
+Subset trajectories: 5, 5
+Player 1 BC training completed. Final loss: 0.728234
+Player 2 BC training completed. Final loss: 0.879639
+
+--- Training BC with dataset size: 10 trajectories ---
+Using CNN-based Behavioral Cloning Subset
+Subset samples: Player 1=70, Player 2=73
+Subset trajectories: 10, 10
+Player 1 BC training completed. Final loss: 0.696836
+Player 2 BC training completed. Final loss: 0.723632
+
+Total BC training time (all sizes): 7.0s
+
+================================================================================
+Deep WARM-MAIL Training Completed Successfully!
+================================================================================
+Training Time Summary:
+  Player 1 training: 3.2s (26.4%)
+  Player 2 training: 1.8s (14.8%)
+  BC training: 7.0s (58.7%)
+  Total time: 11.9s
+================================================================================
+
+[Player] Epoch 2/20 | Loss: 1.3244
+[Player] Epoch 4/20 | Loss: 1.2878
+[Player] Epoch 6/20 | Loss: 1.2364
+[Player] Epoch 8/20 | Loss: 1.1673
+[Player] Epoch 10/20 | Loss: 1.0829
+[Player] Epoch 12/20 | Loss: 0.9861
+[Player] Epoch 14/20 | Loss: 0.8876
+[Player] Epoch 16/20 | Loss: 0.8018
+[Player] Epoch 18/20 | Loss: 0.7413
+[Player] Epoch 20/20 | Loss: 0.7073
+[Player] Epoch 2/20 | Loss: 1.2860
+[Player] Epoch 4/20 | Loss: 1.1953
+[Player] Epoch 6/20 | Loss: 1.0883
+[Player] Epoch 8/20 | Loss: 0.9706
+[Player] Epoch 10/20 | Loss: 0.8593
+[Player] Epoch 12/20 | Loss: 0.7722
+[Player] Epoch 14/20 | Loss: 0.7184
+[Player] Epoch 16/20 | Loss: 0.6963
+[Player] Epoch 18/20 | Loss: 0.6892
+[Player] Epoch 20/20 | Loss: 0.6843
+[Player] Epoch 2/20 | Loss: 1.3320
+[Player] Epoch 4/20 | Loss: 1.2947
+[Player] Epoch 6/20 | Loss: 1.2496
+[Player] Epoch 8/20 | Loss: 1.1866
+[Player] Epoch 10/20 | Loss: 1.1056
+[Player] Epoch 12/20 | Loss: 1.0119
+[Player] Epoch 14/20 | Loss: 0.9176
+[Player] Epoch 16/20 | Loss: 0.8420
+[Player] Epoch 18/20 | Loss: 0.7815
+[Player] Epoch 20/20 | Loss: 0.7282
+[Player] Epoch 2/20 | Loss: 1.4434
+[Player] Epoch 4/20 | Loss: 1.3968
+[Player] Epoch 6/20 | Loss: 1.3552
+[Player] Epoch 8/20 | Loss: 1.3074
+[Player] Epoch 10/20 | Loss: 1.2485
+[Player] Epoch 12/20 | Loss: 1.1770
+[Player] Epoch 14/20 | Loss: 1.0951
+[Player] Epoch 16/20 | Loss: 1.0120
+[Player] Epoch 18/20 | Loss: 0.9375
+[Player] Epoch 20/20 | Loss: 0.8796
+[Player] Epoch 2/20 | Loss: 1.3357
+[Player] Epoch 4/20 | Loss: 1.2033
+[Player] Epoch 6/20 | Loss: 1.0037
+[Player] Epoch 8/20 | Loss: 0.8078
+[Player] Epoch 10/20 | Loss: 0.7146
+[Player] Epoch 12/20 | Loss: 0.6886
+[Player] Epoch 14/20 | Loss: 0.7060
+[Player] Epoch 16/20 | Loss: 0.6956
+[Player] Epoch 18/20 | Loss: 0.6879
+[Player] Epoch 20/20 | Loss: 0.6992
+[Player] Epoch 2/20 | Loss: 1.3133
+[Player] Epoch 4/20 | Loss: 1.2281
+[Player] Epoch 6/20 | Loss: 1.0972
+[Player] Epoch 8/20 | Loss: 0.9247
+[Player] Epoch 10/20 | Loss: 0.8211
+[Player] Epoch 12/20 | Loss: 0.7655
+[Player] Epoch 14/20 | Loss: 0.7090
+[Player] Epoch 16/20 | Loss: 0.6872
+[Player] Epoch 18/20 | Loss: 0.7091
+[Player] Epoch 20/20 | Loss: 0.6876
+
+EXPLORATION COVERAGE
+Player 1: 43/600 states (7.17%), 160 transitions
+Player 2: 55/600 states (9.17%), 160 transitions
+
+============================================================
+DQN-EXPLORE-BC BASELINE RESULTS
+============================================================
+
+BC trajectories per player: 1
+Expert-labelled samples: (7, 7)
+BC losses: (0.707327663898468, 0.684263288974762)
+Exploitability: 4.41073459
+
+BC trajectories per player: 5
+Expert-labelled samples: (35, 36)
+BC losses: (0.7282342314720154, 0.8796393871307373)
+Exploitability: 5.42619967
+
+BC trajectories per player: 10
+Expert-labelled samples: (70, 73)
+BC losses: (0.6968356966972351, 0.7236316204071045)
+Exploitability: 6.16690678
+
+Pilot experiment completed!
+
+BASELINE BUDGET VERIFICATION
+Player 1: 160/160 transitions
+Player 2: 160/160 transitions
+Both interaction budgets verified.

@@ -661,6 +661,267 @@ class DeepProtoMAIL:
 
         return rewards
 
+    
+    def _render_observation(self, state):
+        """
+        Convert a gridworld state into a normalized image
+        tensor compatible with the DQN and ProtoRL encoder.
+
+        Returns:
+            Tensor of shape [3, image_size, image_size].
+        """
+
+        img = self.grid_game.render(state=state)
+        img = img.astype(np.float32) / 255.0
+
+        obs = torch.from_numpy(img)
+        obs = obs.permute(2, 0, 1).to(self.device)
+
+        if self.target_size is not None:
+            obs = transforms.Resize(
+                self.target_size,
+                antialias=True
+            )(obs)
+
+        return obs
+
+    
+    def _collect_proto_trajectory(
+        self,
+        player_id,
+        horizon,
+        max_steps
+    ):
+        """
+        Collect one exploration trajectory.
+
+        The selected player explores using DQN, while
+        the opposing player follows its expert policy.
+
+        max_steps prevents exceeding the exploration
+        interaction budget.
+
+        Returns:
+            Number of environment transitions collected.
+        """
+
+        if player_id not in (1, 2):
+            raise ValueError("player_id must be 1 or 2")
+
+        if max_steps <= 0:
+            return 0
+
+        # Select the exploring player's components.
+        dqn = getattr(self, f"dqn_p{player_id}")
+
+        replay_buffer = getattr(
+            self, f"replay_buffer_p{player_id}"
+        )
+
+        trajectory_buffer = getattr(
+            self, f"trajectory_buffer_p{player_id}"
+        )
+
+        if player_id == 1:
+            num_actions = self.num_actions_p1
+            expert_num_actions = self.num_actions_p2
+            expert_policy = self.expert_policy_p2
+        else:
+            num_actions = self.num_actions_p2
+            expert_num_actions = self.num_actions_p1
+            expert_policy = self.expert_policy_p1
+
+        state = int(self.initial_state_sampler())
+        steps_collected = 0
+
+        for _ in range(min(horizon, max_steps)):
+
+            # 1. Render the current observation.
+            obs = self._render_observation(state)
+
+            # 2. Select exploring player's action.
+            with torch.no_grad():
+                q_values = dqn.get_all_q_values(
+                    obs.unsqueeze(0)
+                ).squeeze(0)
+
+                if torch.isfinite(q_values).all():
+                    scaled_q = torch.clamp(
+                        q_values / self.temperature,
+                        min=-50,
+                        max=50
+                    )
+
+                    action_probs = F.softmax(
+                        scaled_q, dim=0
+                    ).cpu().numpy()
+                else:
+                    action_probs = (
+                        np.ones(num_actions) / num_actions
+                    )
+
+            exploring_action = int(np.random.choice(
+                num_actions,
+                p=action_probs
+            ))
+
+            # 3. Sample the opposing expert's action.
+            expert_action = int(np.random.choice(
+                expert_num_actions,
+                p=expert_policy[state]
+            ))
+
+            if player_id == 1:
+                action_p1 = exploring_action
+                action_p2 = expert_action
+            else:
+                action_p1 = expert_action
+                action_p2 = exploring_action
+
+            # 4. Execute one environment transition.
+            next_state = int(np.random.choice(
+                self.num_states,
+                p=self.transition_P[
+                    state, action_p1, action_p2
+                ]
+            ))
+
+            next_obs = self._render_observation(
+                next_state
+            )
+
+            # ProtoRL rewards will be computed during
+            # replay training, so store a placeholder.
+            reward = torch.tensor(
+                0.0,
+                dtype=torch.float32,
+                device=self.device
+            )
+
+            transition = (
+                obs,
+                torch.tensor(
+                    exploring_action,
+                    dtype=torch.long,
+                    device=self.device
+                ),
+                torch.tensor(
+                    expert_action,
+                    dtype=torch.long,
+                    device=self.device
+                ),
+                reward,
+                next_obs,
+                state
+            )
+
+            # 5. Store transition for DQN and BC.
+            replay_buffer.push(*transition)
+            trajectory_buffer.push(*transition)
+
+            steps_collected += 1
+
+            # 6. Preserve the baseline termination rule.
+            next_positions = (
+                self.grid_game.map_state_idx_to_state(
+                    next_state
+                )
+            )
+
+            expert_position = next_positions[
+                1 if player_id == 1 else 0
+            ]
+
+            state = next_state
+
+            if expert_position in self.grid_game.reward_coordinates:
+                break
+
+        # Mark the end of this trajectory.
+        trajectory_buffer.end_trajectory()
+
+        return steps_collected
+
+    
+    def _run_proto_exploration(
+        self,
+        player_id,
+        horizon,
+        interaction_budget,
+        gradient_steps=20
+    ):
+        """
+        Run ProtoRL-based exploration for one player
+        using a fixed environment-interaction budget.
+
+        Returns:
+            Dictionary containing exploration statistics.
+        """
+
+        if player_id not in (1, 2):
+            raise ValueError("player_id must be 1 or 2")
+
+        if interaction_budget <= 0:
+            raise ValueError(
+                "interaction_budget must be positive"
+            )
+
+        total_steps = 0
+        total_trajectories = 0
+        representation_losses = []
+
+        while total_steps < interaction_budget:
+
+            # Remaining environment-interaction budget.
+            remaining_steps = (
+                interaction_budget - total_steps
+            )
+
+            # Collect one exploration trajectory.
+            steps = self._collect_proto_trajectory(
+                player_id=player_id,
+                horizon=horizon,
+                max_steps=remaining_steps
+            )
+
+            if steps <= 0:
+                raise RuntimeError(
+                    "No environment transitions collected"
+                )
+
+            total_steps += steps
+            total_trajectories += 1
+
+            # Train ProtoRL representations and DQN.
+            loss = self._train_proto_dqn(
+                player_id=player_id,
+                gradient_steps=gradient_steps
+            )
+
+            if loss is not None:
+                representation_losses.append(loss)
+
+        # Summarize exploration statistics.
+        mean_loss = (
+            float(np.mean(representation_losses))
+            if representation_losses
+            else None
+        )
+
+        return {
+            "player_id": player_id,
+            "environment_interactions": total_steps,
+            "trajectories": total_trajectories,
+            "expert_action_samples": total_steps,
+            "representation_updates": len(
+                representation_losses
+            ),
+            "mean_representation_loss": mean_loss
+        }
+
+
+
+
 
     
     def _train_proto_dqn(self, player_id, gradient_steps=20):
@@ -727,7 +988,7 @@ class DeepProtoMAIL:
             return reward
         return reward_function
 
-    def run(self, horizon, lambda_reg=0.1, epochs=1000, gradient_steps=20,t_max=1000, logger=None, dataset_sizes=None):
+    def run(self, horizon, lambda_reg=0.1, epochs=1000, gradient_steps=20, t_max=1000, logger=None, dataset_sizes=None, interaction_budget=None):
         """Main training loop for Deep WARM-MAIL.
         
         Args:
@@ -749,384 +1010,106 @@ class DeepProtoMAIL:
         """
         if logger is None:
             logger = logging.getLogger('DeepMAIL')
+
+        if interaction_budget is None or interaction_budget <= 0:
+            raise ValueError(
+                "ProtoRL exploration requires a positive "
+                "interaction_budget."
+            )
+        
         
         # Start overall timing
         overall_start_time = time.time()
-        
-        logger.info("="*80)
-        logger.info("Starting Deep WARM-MAIL Training")
-        logger.info("="*80)
+
+
+        logger.info("=" * 80)
+        logger.info("Starting ProtoRL-based MAIL Training")
+        logger.info("=" * 80)
         logger.info("Configuration:")
-        logger.info(f"  K (WARM-MAIL iterations): {self.K}")
+        logger.info(f"  Interaction budget per player: {interaction_budget}")
         logger.info(f"  Horizon: {horizon}")
-        logger.info(f"  BC Epochs: {epochs}")
-        logger.info(f"  t_max per iteration: {t_max}")
-        logger.info(f"  Batch size: {self.batch_size}")
+        logger.info(f"  BC epochs: {epochs}")
+        logger.info(f"  DQN gradient steps per trajectory: {gradient_steps}")
+        logger.info(f"  Replay batch size: {self.batch_size}")
         logger.info(f"  Learning rate: {self.lr}")
-        logger.info(f"  Gamma (discount): {self.gamma}")
-        logger.info(f"  Beta (exploration): {self.beta}")
-        logger.info(f"  Temperature (exploration): {self.temperature}")
+        logger.info(f"  Discount factor: {self.gamma}")
+        logger.info(f"  Exploration temperature: {self.temperature}")
         logger.info(f"  Device: {self.device}")
         logger.info(f"  Image size: {self.image_size}")
-        logger.info(f"  Feature dim: {self.feature_dim}")
+
         if dataset_sizes is not None:
-            logger.info(f"  Dataset sizes for BC: {dataset_sizes}")
+            logger.info(f"  BC dataset sizes: {dataset_sizes}")
+
         logger.info("")
+
         
-        # run exploration for the first player
-        logger.info("="*80)
-        logger.info("PHASE 1: Training Player 1")
-        logger.info("="*80)
-        # initialize lambda lambda to identity matrix
-        lambda_matrix_p1 = torch.eye(self.feature_dim).to(self.device) * self.beta
+ 
         
-        # Track time for Player 1 phase
+
+        # ====================================================
+        # PHASE 1: ProtoRL exploration for Player 1
+        # ====================================================
+
+        logger.info("=" * 80)
+        logger.info("PHASE 1: ProtoRL Exploration - Player 1")
+        logger.info("=" * 80)
+
         p1_start_time = time.time()
-        p1_iteration_times = []
-        
-        for k in tqdm(range(self.K)):
-            iteration_start_time = time.time()
-            
-            logger.info(f"\n--- Player 1: WARM-MAIL Iteration {k+1}/{self.K} ---")
-            old_dqn_p1 = copy.deepcopy(self.dqn_p1) # Keep a frozen copy for feature extraction
-            lambda_inv_p1 = torch.linalg.inv(lambda_matrix_p1)
-            reward_function_p1 = self._get_reward(lambda_inv_p1, old_dqn_p1)
-            lambda_new_p1 = lambda_matrix_p1.clone()
-            lambda_logdet_p1 = torch.logdet(lambda_matrix_p1).item()
-            logger.info(f"Initial lambda log-determinant: {lambda_logdet_p1:.4f}")
-            pbar = tqdm(total=t_max, desc=f"P1 Epoch {k+1}/{self.K}", leave=False)
-            iter_count = 0
-            trajectories_collected = 0
-            while iter_count < t_max and torch.logdet(lambda_new_p1).item() <= lambda_logdet_p1 + np.log(2):
-                # sample the trajectory
-                state = self.initial_state_sampler()
-                new_trajectory_features = []
-                trajectories_collected += 1
-                for _ in range(horizon):
-                    # get q value and use softmax policy to sample action for player 1
-                    img_array = self.grid_game.render(state=state)
-                    # Convert to float32 and normalize to [0, 1]
-                    img_array = img_array.astype(np.float32) / 255.0
-                    # Convert to tensor and permute to [C, H, W] format for PyTorch
-                    state_tensor = torch.from_numpy(img_array).permute(2, 0, 1).to(self.device)
-                    
-                    if self.target_size is not None:
-                        # Resize expects [C, H, W] format
-                        resize_transform = transforms.Resize(self.target_size, antialias=True)
-                        state_tensor = resize_transform(state_tensor)
-                    
-                    # Add batch dimension for DQN: [C, H, W] -> [1, C, H, W]
-                    state_tensor = state_tensor.unsqueeze(0)
 
-                    with torch.no_grad():
-                        q_values = self.dqn_p1.get_all_q_values(state_tensor).squeeze(0)
-                        
-                        # Check for NaN or Inf in Q-values
-                        if torch.isnan(q_values).any() or torch.isinf(q_values).any():
-                            print(f"Warning: NaN or Inf detected in Q-values at iteration {k+1}/{self.K}, trajectory {trajectories_collected}")
-                            print(f"Q-values: {q_values}")
-                            # Use uniform distribution as fallback
-                            action_p1_probs = np.ones(self.num_actions_p1) / self.num_actions_p1
-                        else:
-                            # Clip Q-values to prevent overflow in softmax
-                            q_values = torch.clamp(q_values / self.temperature, min=-50, max=50)
-                            action_p1_probs = F.softmax(q_values, dim=0).cpu().numpy()
-                            
-                            # Additional safety check
-                            if np.isnan(action_p1_probs).any():
-                                print(f"Warning: NaN in softmax output at iteration {k+1}/{self.K}, trajectory {trajectories_collected}")
-                                action_p1_probs = np.ones(self.num_actions_p1) / self.num_actions_p1
-                                
-                    action_p1 = np.random.choice(self.num_actions_p1, p=action_p1_probs)
-                    action_p2 = np.random.choice(self.num_actions_p2, p=self.expert_policy_p2[state])
+        stats_p1 = self._run_proto_exploration(
+            player_id=1,
+            horizon=horizon,
+            interaction_budget=interaction_budget,
+            gradient_steps=gradient_steps
+        )
 
-                    next_state = np.random.choice(self.num_states, p=self.transition_P[state, action_p1, action_p2])
-                    
-                    # Check if expert player (Player 2) reached the reward cell if so, restart the trajectory
-                    next_state_coords = self.grid_game.map_state_idx_to_state(next_state)
-                    player2_pos = next_state_coords[1]  # Player 2's position
-                    
-
-                    # compute reward (explorative reward)
-                    action_tensor = F.one_hot(torch.tensor([action_p1]), num_classes=self.num_actions_p1).float().to(self.device)
-                    reward = reward_function_p1(state_tensor, action_tensor).item()
-                    with torch.no_grad():
-                        phi = old_dqn_p1._get_inner_layers_embedding(state_tensor, action_tensor)
-                        new_trajectory_features.append(phi)
-
-                    # Prepare transition data (reuse state_tensor, but remove batch dim for storage)
-                    state_preprocessed = state_tensor.squeeze(0)  # [1, C, H, W] -> [C, H, W]
-                    action_p1_tensor = torch.tensor(action_p1, dtype=torch.long, device=self.device)
-                    action_p2_tensor = torch.tensor(action_p2, dtype=torch.long, device=self.device)
-                    reward_tensor = torch.tensor(reward, dtype=torch.float32, device=self.device)
-                    img_array = self.grid_game.render(state=next_state)
-                    # Convert to float32 and normalize to [0, 1]
-                    img_array = img_array.astype(np.float32) / 255.0
-                    # Convert to tensor and permute to [C, H, W] format for PyTorch
-                    next_state_preprocessed = torch.from_numpy(img_array).permute(2, 0, 1).to(self.device)
-                    if self.target_size is not None:
-                        resize_transform = transforms.Resize(self.target_size, antialias=True)
-                        next_state_preprocessed = resize_transform(next_state_preprocessed)
-                    
-                    # Store transition in replay buffer (for DQN training)
-                    self.replay_buffer_p1.push(
-                        state_preprocessed,
-                        action_p1_tensor,
-                        action_p2_tensor,
-                        reward_tensor,
-                        next_state_preprocessed,
-                        state  # Store the original state index
-                    )
-                    
-                    # Store transition in trajectory buffer (for BC training later)
-                    self.trajectory_buffer_p1.push(
-                        state_preprocessed,
-                        action_p1_tensor,
-                        action_p2_tensor,
-                        reward_tensor,
-                        next_state_preprocessed,
-                        state  # Store the original state index
-                    )
-                    
-                    state = next_state
-                    if player2_pos in self.grid_game.reward_coordinates:
-                        break
-                
-                # End the trajectory in the trajectory buffer
-                self.trajectory_buffer_p1.end_trajectory()
-                
-                # update DQN for player 1 by training on the whole replay buffer
-                self.dqn_p1.train_on_replay_buffer(self.replay_buffer_p1, self.dqn_target_p1, epochs=gradient_steps, batch_size=self.batch_size, device=self.device)
-                
-                # update lambda matrix
-                if new_trajectory_features:
-                    phi_batch = torch.cat(new_trajectory_features, dim=0)
-                    lambda_new_p1 += torch.matmul(phi_batch.T, phi_batch)
-
-                iter_count += 1
-                pbar.update(1)
-                current_logdet = torch.logdet(lambda_new_p1).item()
-                pbar.set_postfix({'logdet_diff': f'{current_logdet - lambda_logdet_p1:.2f}'})
-            pbar.close()
-            
-            final_logdet_p1 = torch.logdet(lambda_new_p1).item()
-            logger.info(f"Trajectories collected: {trajectories_collected}")
-            logger.info(f"Final lambda log-determinant: {final_logdet_p1:.4f}")
-            logger.info(f"Log-determinant increase: {final_logdet_p1 - lambda_logdet_p1:.4f}")
-            logger.info(f"Replay buffer size: {len(self.replay_buffer_p1)}")
-            
-            # Track iteration time and estimate remaining time
-            iteration_time = time.time() - iteration_start_time
-            p1_iteration_times.append(iteration_time)
-            logger.info(f"Iteration time: {format_time(iteration_time)}")
-            
-            if len(p1_iteration_times) > 0:
-                avg_iteration_time = np.mean(p1_iteration_times)
-                remaining_iterations = self.K - (k + 1)
-                estimated_remaining = avg_iteration_time * remaining_iterations
-                if remaining_iterations > 0:
-                    logger.info(f"Estimated time remaining (Player 1): {format_time(estimated_remaining)}")
-
-            # update lambda matrix for next iteration $\Lambda = \sum_{x,a \in \mathcal{D}_n} \mathrm{OldInitialLayers}(x,a) \mathrm{OldInitialLayers}(x,a)^\trans + \beta I$
-            with torch.no_grad():
-                # Note: This can be memory intensive if the replay buffer is huge.
-                # Consider sampling if memory becomes an issue.
-                all_transitions = self.replay_buffer_p1.memory
-                if not all_transitions: continue
-                
-                buffer_batch = Transition(*zip(*all_transitions))
-                state_tensors = torch.stack(buffer_batch.state)
-                action_tensors = F.one_hot(torch.stack(buffer_batch.action), num_classes=self.num_actions_p1).float()
-                
-                phi_vectors = self.dqn_p1._get_inner_layers_embedding(state_tensors, action_tensors)
-                lambda_matrix_p1 = torch.matmul(phi_vectors.T, phi_vectors) + torch.eye(self.feature_dim, device=self.device) * self.beta
-            
         p1_total_time = time.time() - p1_start_time
-        logger.info("\nPlayer 1 training completed!")
-        logger.info(f"Final replay buffer size: {len(self.replay_buffer_p1)}")
-        logger.info(f"Total Player 1 training time: {format_time(p1_total_time)}")
-        logger.info("")
-        
-        # run exploration for the second player
-        logger.info("="*80)
-        logger.info("PHASE 2: Training Player 2")
-        logger.info("="*80)
-        lambda_matrix_p2 = torch.eye(self.feature_dim, device=self.device) * self.beta
-        
-        # Track time for Player 2 phase
+
+        logger.info(f"Player 1 exploration stats: {stats_p1}")
+        logger.info(
+            f"Player 1 exploration time: "
+            f"{format_time(p1_total_time)}"
+        )
+
+        # ====================================================
+        # PHASE 2: ProtoRL exploration for Player 2
+        # ====================================================
+
+        logger.info("=" * 80)
+        logger.info("PHASE 2: ProtoRL Exploration - Player 2")
+        logger.info("=" * 80)
+
         p2_start_time = time.time()
-        p2_iteration_times = []
-        
-        for k in tqdm(range(self.K), desc="Player 2 Training"):
-            iteration_start_time = time.time()
-            
-            logger.info(f"\n--- Player 2: WARM-MAIL Iteration {k+1}/{self.K} ---")
-            # 1. Pre-compute matrix inverse (major optimization)
-            old_dqn_p2 = copy.deepcopy(self.dqn_p2) # Keep a frozen copy for feature extraction
-            lambda_inv_p2 = torch.linalg.inv(lambda_matrix_p2)
-            reward_function_p2 = self._get_reward(lambda_inv_p2, old_dqn_p2)
 
-            lambda_new_p2 = lambda_matrix_p2.clone()
-            lambda_logdet_p2 = torch.logdet(lambda_matrix_p2).item()
-            logger.info(f"Initial lambda log-determinant: {lambda_logdet_p2:.4f}")
+        stats_p2 = self._run_proto_exploration(
+            player_id=2,
+            horizon=horizon,
+            interaction_budget=interaction_budget,
+            gradient_steps=gradient_steps
+        )
 
-            pbar = tqdm(total=t_max, desc=f"P2 Epoch {k+1}/{self.K}", leave=False)
-            iter_count = 0
-            trajectories_collected = 0
-            while iter_count < t_max and torch.logdet(lambda_new_p2).item() <= lambda_logdet_p2 + np.log(2):
-                state = self.initial_state_sampler()
-                new_trajectory_features = []
-                trajectories_collected += 1
-
-                for _ in range(horizon):
-                    # Player 1 uses the expert policy this time
-                    action_p1 = np.random.choice(self.num_actions_p1, p=self.expert_policy_p1[state])
-                    
-                    # 2. Vectorized action selection for Player 2 (major optimization)
-                    img_array = self.grid_game.render(state=state)
-                    # Convert to float32 and normalize to [0, 1]
-                    img_array = img_array.astype(np.float32) / 255.0
-                    # Convert to tensor and permute to [C, H, W] format for PyTorch
-                    state_tensor = torch.from_numpy(img_array).permute(2, 0, 1).to(self.device)
-                    if self.target_size is not None:
-                        resize_transform = transforms.Resize(self.target_size, antialias=True)
-                        state_tensor = resize_transform(state_tensor)
-                    
-                    # Add batch dimension for DQN: [C, H, W] -> [1, C, H, W]
-                    state_tensor = state_tensor.unsqueeze(0)
-                    
-                    with torch.no_grad():
-                        q_values = self.dqn_p2.get_all_q_values(state_tensor).squeeze(0)
-                        
-                        # Check for NaN or Inf in Q-values
-                        if torch.isnan(q_values).any() or torch.isinf(q_values).any():
-                            print(f"Warning: NaN or Inf detected in Player 2 Q-values at iteration {k+1}/{self.K}, trajectory {trajectories_collected}")
-                            print(f"Q-values: {q_values}")
-                            # Use uniform distribution as fallback
-                            action_p2_probs = np.ones(self.num_actions_p2) / self.num_actions_p2
-                        else:
-                            # Clip Q-values to prevent overflow in softmax
-                            q_values = torch.clamp(q_values / self.temperature, min=-50, max=50)
-                            action_p2_probs = F.softmax(q_values, dim=0).cpu().numpy()
-                            
-                            # Additional safety check
-                            if np.isnan(action_p2_probs).any():
-                                print(f"Warning: NaN in Player 2 softmax output at iteration {k+1}/{self.K}, trajectory {trajectories_collected}")
-                                action_p2_probs = np.ones(self.num_actions_p2) / self.num_actions_p2
-                                
-                    action_p2 = np.random.choice(self.num_actions_p2, p=action_p2_probs)
-
-                    next_state = np.random.choice(self.num_states, p=self.transition_P[state, action_p1, action_p2])
-                    
-                    # Check if expert player (Player 1) reached the reward cell
-                    next_state_coords = self.grid_game.map_state_idx_to_state(next_state)
-                    player1_pos = next_state_coords[0]  # Player 1's position
-
-                    # Compute reward and features
-                    action_tensor = F.one_hot(torch.tensor([action_p2]), num_classes=self.num_actions_p2).float().to(self.device)
-                    reward = reward_function_p2(state_tensor, action_tensor).item()
-                    with torch.no_grad():
-                        phi = old_dqn_p2._get_inner_layers_embedding(state_tensor, action_tensor)
-                        new_trajectory_features.append(phi)
-                    
-                    # Prepare transition data (reuse state_tensor, but remove batch dim for storage)
-                    state_preprocessed = state_tensor.squeeze(0)  # [1, C, H, W] -> [C, H, W]
-                    action_p2_tensor = torch.tensor(action_p2, dtype=torch.long, device=self.device)
-                    action_p1_tensor = torch.tensor(action_p1, dtype=torch.long, device=self.device)
-                    reward_tensor = torch.tensor(reward, dtype=torch.float32, device=self.device)
-                    img_array = self.grid_game.render(state=next_state)
-                    # Convert to float32 and normalize to [0, 1]
-                    img_array = img_array.astype(np.float32) / 255.0
-                    # Convert to tensor and permute to [C, H, W] format for PyTorch
-                    next_state_preprocessed = torch.from_numpy(img_array).permute(2, 0, 1).to(self.device)
-                    if self.target_size is not None:
-                        resize_transform = transforms.Resize(self.target_size, antialias=True)
-                        next_state_preprocessed = resize_transform(next_state_preprocessed)
-                    
-                    # Store transition in Player 2's replay buffer (for DQN training)
-                    self.replay_buffer_p2.push(
-                        state_preprocessed,
-                        action_p2_tensor,
-                        action_p1_tensor,  # Expert action is from p1
-                        reward_tensor,
-                        next_state_preprocessed,
-                        state  # Store the original state index
-                    )
-                    
-                    # Store transition in trajectory buffer (for BC training later)
-                    self.trajectory_buffer_p2.push(
-                        state_preprocessed,
-                        action_p2_tensor,
-                        action_p1_tensor,  # Expert action is from p1
-                        reward_tensor,
-                        next_state_preprocessed,
-                        state  # Store the original state index
-                    )
-                    
-                    state = next_state
-                    if player1_pos in self.grid_game.reward_coordinates:
-                        break
-                
-                # End the trajectory in the trajectory buffer
-                self.trajectory_buffer_p2.end_trajectory()
-                
-                # Update DQN for player 2
-                self.dqn_p2.train_on_replay_buffer(
-                    self.replay_buffer_p2,
-                    self.dqn_target_p2,
-                    epochs=gradient_steps,
-                    batch_size=self.batch_size,
-                    device=self.device
-                )
-                
-                
-                # Update lambda matrix with features from the new trajectory
-                if new_trajectory_features:
-                    phi_batch = torch.cat(new_trajectory_features, dim=0)
-                    lambda_new_p2 += torch.matmul(phi_batch.T, phi_batch)
-
-                iter_count += 1
-                pbar.update(1)
-                current_logdet = torch.logdet(lambda_new_p2).item()
-                pbar.set_postfix({'logdet_diff': f'{current_logdet - lambda_logdet_p2:.2f}'})
-            pbar.close()
-            
-            final_logdet_p2 = torch.logdet(lambda_new_p2).item()
-            logger.info(f"Trajectories collected: {trajectories_collected}")
-            logger.info(f"Final lambda log-determinant: {final_logdet_p2:.4f}")
-            logger.info(f"Log-determinant increase: {final_logdet_p2 - lambda_logdet_p2:.4f}")
-            logger.info(f"Replay buffer size: {len(self.replay_buffer_p2)}")
-            
-            # Track iteration time and estimate remaining time
-            iteration_time = time.time() - iteration_start_time
-            p2_iteration_times.append(iteration_time)
-            logger.info(f"Iteration time: {format_time(iteration_time)}")
-            
-            if len(p2_iteration_times) > 0:
-                avg_iteration_time = np.mean(p2_iteration_times)
-                remaining_iterations = self.K - (k + 1)
-                estimated_remaining = avg_iteration_time * remaining_iterations
-                if remaining_iterations > 0:
-                    logger.info(f"Estimated time remaining (Player 2): {format_time(estimated_remaining)}")
-
-            # Rebuild lambda from the entire replay buffer using the updated network
-            with torch.no_grad():
-                all_transitions = self.replay_buffer_p2.memory
-                if not all_transitions: continue
-                
-                buffer_batch = Transition(*zip(*all_transitions))
-                state_tensors = torch.stack(buffer_batch.state)
-                action_tensors = F.one_hot(torch.stack(buffer_batch.action), num_classes=self.num_actions_p2).float()
-                
-                phi_vectors = self.dqn_p2._get_inner_layers_embedding(state_tensors, action_tensors)
-                lambda_matrix_p2 = torch.matmul(phi_vectors.T, phi_vectors) + torch.eye(self.feature_dim, device=self.device) * self.beta
-    
         p2_total_time = time.time() - p2_start_time
-        logger.info("\nPlayer 2 training completed!")
-        logger.info(f"Final replay buffer size: {len(self.replay_buffer_p2)}")
-        logger.info(f"Total Player 2 training time: {format_time(p2_total_time)}")
-        logger.info("")
-        
+
+        logger.info(f"Player 2 exploration stats: {stats_p2}")
+        logger.info(
+            f"Player 2 exploration time: "
+            f"{format_time(p2_total_time)}"
+        )
+
+        # Check that enough trajectories were collected
+        # for the requested behavioral cloning datasets.
+        if dataset_sizes is not None:
+            available_p1 = self.trajectory_buffer_p1.num_trajectories()
+            available_p2 = self.trajectory_buffer_p2.num_trajectories()
+
+            if max(dataset_sizes) > min(available_p1, available_p2):
+                raise ValueError(
+                    "Insufficient trajectories for requested "
+                    f"BC dataset sizes: requested {max(dataset_sizes)}, "
+                    f"available P1={available_p1}, P2={available_p2}. "
+                    "Increase the exploration interaction budget."
+                )
+
         # extract data from replay buffer to train behavioral cloning for player 2
         logger.info("="*80)
         logger.info("PHASE 3: Behavioral Cloning")
@@ -1354,7 +1337,7 @@ class DeepProtoMAIL:
         overall_total_time = time.time() - overall_start_time
         
         logger.info("\n" + "="*80)
-        logger.info("Deep WARM-MAIL Training Completed Successfully!")
+        logger.info("ProtoRL-based MAIL Training Completed Successfully!")
         logger.info("="*80)
         logger.info(f"Training Time Summary:")
         logger.info(f"  Player 1 training: {format_time(p1_total_time)} ({p1_total_time/overall_total_time*100:.1f}%)")

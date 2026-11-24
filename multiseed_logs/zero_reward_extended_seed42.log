@@ -1,0 +1,220 @@
+Using device: cuda:0
+Expert policies loaded successfully.
+================================================================================
+Starting ProtoRL-based MAIL Training
+================================================================================
+Configuration:
+  Interaction budget per player: 160
+  Horizon: 16
+  BC epochs: 20
+  DQN gradient steps per trajectory: 1
+  Replay batch size: 32
+  Learning rate: 0.001
+  Discount factor: 0.9
+  Exploration temperature: 1.0
+  Device: cuda:0
+  Image size: 32
+  BC dataset sizes: [1, 5, 10, 15, 20]
+
+================================================================================
+PHASE 1: ProtoRL Exploration - Player 1
+================================================================================
+error: XDG_RUNTIME_DIR is invalid or not set in the environment.
+Player 1 exploration stats: {'player_id': 1, 'environment_interactions': 160, 'trajectories': 22, 'expert_action_samples': 160, 'representation_updates': 18, 'mean_representation_loss': 6.445957448747423}
+Player 1 exploration time: 3.3s
+================================================================================
+PHASE 2: ProtoRL Exploration - Player 2
+================================================================================
+Player 2 exploration stats: {'player_id': 2, 'environment_interactions': 160, 'trajectories': 23, 'expert_action_samples': 160, 'representation_updates': 19, 'mean_representation_loss': 6.442299014643619}
+Player 2 exploration time: 1.5s
+================================================================================
+PHASE 3: Behavioral Cloning
+================================================================================
+Using CNN-based Behavioral Cloning
+Total transitions collected: Player 1=160, Player 2=160
+Total trajectories collected: Player 1=22, Player 2=23
+
+--- Training BC with dataset size: 1 trajectories ---
+Using CNN-based Behavioral Cloning Subset
+Subset samples: Player 1=8, Player 2=8
+Subset trajectories: 1, 1
+Player 1 BC training completed. Final loss: 0.688460
+Player 2 BC training completed. Final loss: 0.683536
+
+--- Training BC with dataset size: 5 trajectories ---
+Using CNN-based Behavioral Cloning Subset
+Subset samples: Player 1=36, Player 2=37
+Subset trajectories: 5, 5
+Player 1 BC training completed. Final loss: 0.736732
+Player 2 BC training completed. Final loss: 0.722513
+
+--- Training BC with dataset size: 10 trajectories ---
+Using CNN-based Behavioral Cloning Subset
+Subset samples: Player 1=73, Player 2=75
+Subset trajectories: 10, 10
+Player 1 BC training completed. Final loss: 0.829791
+Player 2 BC training completed. Final loss: 0.724861
+
+--- Training BC with dataset size: 15 trajectories ---
+Using CNN-based Behavioral Cloning Subset
+Subset samples: Player 1=108, Player 2=111
+Subset trajectories: 15, 15
+Player 1 BC training completed. Final loss: 0.734674
+Player 2 BC training completed. Final loss: 0.682344
+
+--- Training BC with dataset size: 20 trajectories ---
+Using CNN-based Behavioral Cloning Subset
+Subset samples: Player 1=143, Player 2=147
+Subset trajectories: 20, 20
+Player 1 BC training completed. Final loss: 0.686557
+Player 2 BC training completed. Final loss: 0.744418
+
+Total BC training time (all sizes): 11.8s
+
+================================================================================
+ProtoRL-based MAIL Training Completed Successfully!
+================================================================================
+Training Time Summary:
+  Player 1 training: 3.3s (19.6%)
+  Player 2 training: 1.5s (9.2%)
+  BC training: 11.8s (71.2%)
+  Total time: 16.6s
+================================================================================
+
+pygame 2.6.1 (SDL 2.28.4, Python 3.12.3)
+Hello from the pygame community. https://www.pygame.org/contribute.html
+[Player] Epoch 2/20 | Loss: 1.2776
+[Player] Epoch 4/20 | Loss: 1.2255
+[Player] Epoch 6/20 | Loss: 1.1659
+[Player] Epoch 8/20 | Loss: 1.0933
+[Player] Epoch 10/20 | Loss: 1.0038
+[Player] Epoch 12/20 | Loss: 0.9052
+[Player] Epoch 14/20 | Loss: 0.8132
+[Player] Epoch 16/20 | Loss: 0.7458
+[Player] Epoch 18/20 | Loss: 0.7090
+[Player] Epoch 20/20 | Loss: 0.6885
+[Player] Epoch 2/20 | Loss: 1.3370
+[Player] Epoch 4/20 | Loss: 1.2627
+[Player] Epoch 6/20 | Loss: 1.1795
+[Player] Epoch 8/20 | Loss: 1.0881
+[Player] Epoch 10/20 | Loss: 0.9886
+[Player] Epoch 12/20 | Loss: 0.8927
+[Player] Epoch 14/20 | Loss: 0.8195
+[Player] Epoch 16/20 | Loss: 0.7659
+[Player] Epoch 18/20 | Loss: 0.7200
+[Player] Epoch 20/20 | Loss: 0.6835
+[Player] Epoch 2/20 | Loss: 1.4055
+[Player] Epoch 4/20 | Loss: 1.3543
+[Player] Epoch 6/20 | Loss: 1.3066
+[Player] Epoch 8/20 | Loss: 1.2514
+[Player] Epoch 10/20 | Loss: 1.1795
+[Player] Epoch 12/20 | Loss: 1.0892
+[Player] Epoch 14/20 | Loss: 0.9869
+[Player] Epoch 16/20 | Loss: 0.8836
+[Player] Epoch 18/20 | Loss: 0.7961
+[Player] Epoch 20/20 | Loss: 0.7367
+[Player] Epoch 2/20 | Loss: 1.3308
+[Player] Epoch 4/20 | Loss: 1.2873
+[Player] Epoch 6/20 | Loss: 1.2361
+[Player] Epoch 8/20 | Loss: 1.1748
+[Player] Epoch 10/20 | Loss: 1.0996
+[Player] Epoch 12/20 | Loss: 1.0109
+[Player] Epoch 14/20 | Loss: 0.9194
+[Player] Epoch 16/20 | Loss: 0.8382
+[Player] Epoch 18/20 | Loss: 0.7731
+[Player] Epoch 20/20 | Loss: 0.7225
+[Player] Epoch 2/20 | Loss: 1.3456
+[Player] Epoch 4/20 | Loss: 1.2628
+[Player] Epoch 6/20 | Loss: 1.1233
+[Player] Epoch 8/20 | Loss: 0.9329
+[Player] Epoch 10/20 | Loss: 0.7881
+[Player] Epoch 12/20 | Loss: 0.7217
+[Player] Epoch 14/20 | Loss: 0.6902
+[Player] Epoch 16/20 | Loss: 0.6857
+[Player] Epoch 18/20 | Loss: 0.6896
+[Player] Epoch 20/20 | Loss: 0.6769
+[Player] Epoch 2/20 | Loss: 1.3335
+[Player] Epoch 4/20 | Loss: 1.1518
+[Player] Epoch 6/20 | Loss: 0.9131
+[Player] Epoch 8/20 | Loss: 0.7314
+[Player] Epoch 10/20 | Loss: 0.7214
+[Player] Epoch 12/20 | Loss: 0.6817
+[Player] Epoch 14/20 | Loss: 0.6998
+[Player] Epoch 16/20 | Loss: 0.6753
+[Player] Epoch 18/20 | Loss: 0.7128
+[Player] Epoch 20/20 | Loss: 0.7021
+[Player] Epoch 2/20 | Loss: 1.3835
+[Player] Epoch 4/20 | Loss: 1.3121
+[Player] Epoch 6/20 | Loss: 1.1878
+[Player] Epoch 8/20 | Loss: 1.0122
+[Player] Epoch 10/20 | Loss: 0.8298
+[Player] Epoch 12/20 | Loss: 0.7309
+[Player] Epoch 14/20 | Loss: 0.6931
+[Player] Epoch 16/20 | Loss: 0.6874
+[Player] Epoch 18/20 | Loss: 0.6908
+[Player] Epoch 20/20 | Loss: 0.6843
+[Player] Epoch 2/20 | Loss: 1.3400
+[Player] Epoch 4/20 | Loss: 1.2644
+[Player] Epoch 6/20 | Loss: 1.1494
+[Player] Epoch 8/20 | Loss: 0.9750
+[Player] Epoch 10/20 | Loss: 0.8000
+[Player] Epoch 12/20 | Loss: 0.7124
+[Player] Epoch 14/20 | Loss: 0.6898
+[Player] Epoch 16/20 | Loss: 0.6769
+[Player] Epoch 18/20 | Loss: 0.6777
+[Player] Epoch 20/20 | Loss: 0.6746
+[Player] Epoch 2/20 | Loss: 1.2476
+[Player] Epoch 4/20 | Loss: 1.0543
+[Player] Epoch 6/20 | Loss: 0.8133
+[Player] Epoch 8/20 | Loss: 0.7015
+[Player] Epoch 10/20 | Loss: 0.6913
+[Player] Epoch 12/20 | Loss: 0.7195
+[Player] Epoch 14/20 | Loss: 0.6887
+[Player] Epoch 16/20 | Loss: 0.6793
+[Player] Epoch 18/20 | Loss: 0.6970
+[Player] Epoch 20/20 | Loss: 0.6893
+[Player] Epoch 2/20 | Loss: 1.2572
+[Player] Epoch 4/20 | Loss: 0.9971
+[Player] Epoch 6/20 | Loss: 0.7488
+[Player] Epoch 8/20 | Loss: 0.6833
+[Player] Epoch 10/20 | Loss: 0.6799
+[Player] Epoch 12/20 | Loss: 0.6769
+[Player] Epoch 14/20 | Loss: 0.6890
+[Player] Epoch 16/20 | Loss: 0.6780
+[Player] Epoch 18/20 | Loss: 0.6789
+[Player] Epoch 20/20 | Loss: 0.6784
+
+EXPLORATION COVERAGE
+Player 1: 48/600 states (8.00%), 160 transitions
+Player 2: 67/600 states (11.17%), 160 transitions
+
+============================================================
+ZERO-REWARD CONTROL RESULTS
+============================================================
+
+BC trajectories per player: 1
+Expert-labelled samples: (8, 8)
+BC losses: (0.6884604096412659, 0.6835364103317261)
+Exploitability: 4.47770557
+
+BC trajectories per player: 5
+Expert-labelled samples: (36, 37)
+BC losses: (0.7367318272590637, 0.7225131392478943)
+Exploitability: 4.31706775
+
+BC trajectories per player: 10
+Expert-labelled samples: (73, 75)
+BC losses: (0.8297913074493408, 0.724861204624176)
+Exploitability: 4.70692696
+
+BC trajectories per player: 15
+Expert-labelled samples: (108, 111)
+BC losses: (0.7346743941307068, 0.682344377040863)
+Exploitability: 4.53130713
+
+BC trajectories per player: 20
+Expert-labelled samples: (143, 147)
+BC losses: (0.6865569949150085, 0.744418203830719)
+Exploitability: 4.95848218
+
+Pilot experiment completed!

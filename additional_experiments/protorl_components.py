@@ -316,41 +316,49 @@ class ProtoNoveltyQueue(nn.Module):
         # from the current batch.
         probabilities = F.softmax(scores.T, dim=1)
 
+        
+        # Each prototype selects a candidate observation.
         indices = torch.multinomial(
             probabilities,
             num_samples=1
         ).squeeze(1)
 
-        selected = z[indices]
+        # Keep each selected batch element only once.
+        unique_indices = torch.unique(indices)
+        selected = z[unique_indices]
 
         # --------------------------------------------
         # 3. Update the circular candidate queue
         # --------------------------------------------
 
         num_selected = selected.shape[0]
-
-        if (
-            num_selected > self.queue_size
-            or self.queue_size % num_selected != 0
-        ):
-            raise ValueError(
-                "queue_size must be a multiple of "
-                "the number of prototypes."
-            )
-
         ptr = int(self.queue_ptr.item())
 
-        self.queue[ptr:ptr + num_selected] = selected
+        # Handle circular wrapping, even when the number
+        # of selected candidates varies between updates.
+        positions = (
+            ptr + torch.arange(
+                num_selected,
+                device=z.device
+            )
+        ) % self.queue_size
 
-        new_ptr = (ptr + num_selected) % self.queue_size
+        self.queue[positions] = selected
+
+        # Update queue pointer.
+        new_ptr = (
+            ptr + num_selected
+        ) % self.queue_size
 
         self.queue_ptr.fill_(new_ptr)
 
+        # Track how many queue positions contain data.
         new_filled = min(
             self.queue_size,
             filled + num_selected
         )
 
         self.queue_filled.fill_(new_filled)
+
 
         return reward
