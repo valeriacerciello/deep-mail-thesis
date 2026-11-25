@@ -6,7 +6,7 @@ import torch.nn.functional as F
 
 from environments.grid_world import GridZeroSum, convert_gridzero_to_markov_game
 from environments.player import Player
-from additional_experiments.deep_mail_protorl import DeepProtoMAIL
+from thesis.algorithms.deep_mail_protorl import DeepProtoMAIL
 
 # Same configuration as the pilot
 SEED = int(os.environ.get("PROTO_SEED", "42"))
@@ -65,58 +65,6 @@ mode = os.environ.get("PROTO_MODE", "trained")
 if mode == "frozen":
     solver._update_proto_representation = lambda player_id: None
 
-
-# Evaluate DQN on the same states before and after exploration.
-observations = torch.stack([
-    solver._render_observation(i).cpu()
-    for i in range(num_states)
-])
-
-def inspect_policy(stage):
-    dqn = solver.dqn_p1
-    was_training = dqn.training
-    dqn.eval()
-
-    with torch.no_grad():
-        q = torch.cat([
-            dqn.get_all_q_values(batch.to(device)).cpu()
-            for batch in observations.split(64)
-        ])
-
-        probs = torch.softmax(
-            torch.clamp(q / solver.temperature, -50, 50),
-            dim=1
-        )
-
-        max_probs = probs.max(dim=1).values
-        entropy = -(probs * probs.clamp_min(1e-12).log()).sum(dim=1)
-        q_range = q.max(dim=1).values - q.min(dim=1).values
-
-    dqn.train(was_training)
-
-    print(f"\\n{stage}")
-    print("Mean maximum action probability:", max_probs.mean().item())
-    print("Mean action entropy:", entropy.mean().item())
-    print("Mean Q-value range:", q_range.mean().item())
-    print("States with max probability > 0.30:",
-          int((max_probs > 0.30).sum().item()), "/", num_states)
-
-
-inspect_policy("BEFORE EXPLORATION")
-
-
-if mode == "no_reward":
-    original_reward_fn = solver._compute_proto_reward
-
-    def zero_intrinsic_reward(next_obs, player_id):
-        # Keep updating the candidate queue normally.
-        reward = original_reward_fn(next_obs, player_id)
-
-        # Remove only the reward signal used by DQN.
-        return torch.zeros_like(reward)
-
-    solver._compute_proto_reward = zero_intrinsic_reward
-
 stats = solver._run_proto_exploration(
     player_id=1,
     horizon=16,
@@ -133,6 +81,3 @@ print(
     f"coverage={100 * len(visited) / num_states:.2f}%, "
     f"representation_updates={stats['representation_updates']}"
 )
-
-
-inspect_policy("AFTER EXPLORATION")

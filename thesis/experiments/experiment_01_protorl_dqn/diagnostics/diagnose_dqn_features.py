@@ -6,7 +6,7 @@ import torch.nn.functional as F
 
 from environments.grid_world import GridZeroSum, convert_gridzero_to_markov_game
 from environments.player import Player
-from additional_experiments.deep_mail_protorl import DeepProtoMAIL
+from thesis.algorithms.deep_mail_protorl import DeepProtoMAIL
 
 # Same configuration as the pilot
 SEED = int(os.environ.get("PROTO_SEED", "42"))

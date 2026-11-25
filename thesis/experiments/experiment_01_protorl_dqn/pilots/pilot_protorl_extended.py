@@ -1,4 +1,5 @@
 
+import os
 import logging
 import random
 import numpy as np
@@ -12,7 +13,7 @@ from environments.grid_world import (
 )
 from environments.player import Player
 
-from additional_experiments.deep_mail_fixed_budget import DeepWARMMAIL
+from thesis.algorithms.deep_mail_protorl import DeepProtoMAIL
 from additional_experiments.utils import calc_exploitability_true_both
 
 
@@ -20,11 +21,11 @@ from additional_experiments.utils import calc_exploitability_true_both
 # 1. Experiment configuration
 # ============================================================
 
-SEED = 42
+SEED = int(os.environ.get("MAIL_SEED", "42"))
 GAMMA = 0.9
 HORIZON = 16
 INTERACTION_BUDGET = 160
-DATASET_SIZES = [1, 5, 10]
+DATASET_SIZES = [1, 5, 10, 15, 20]
 BC_EPOCHS = 20
 
 random.seed(SEED)
@@ -101,7 +102,7 @@ logger.info("Expert policies loaded successfully.")
 # 4. Initialize ProtoRL-MAIL
 # ============================================================
 
-solver = DeepWARMMAIL(
+solver = DeepProtoMAIL(
     K=1,
     num_states=num_states,
     num_actions_p1=4,
@@ -193,23 +194,3 @@ for size, (mu, nu), loss_pair, count_pair in zip(
     print(f"Exploitability: {exploitability:.8f}")
 
 print("\nPilot experiment completed!")
-
-
-print("\nBASELINE BUDGET VERIFICATION")
-
-for player_id in (1, 2):
-    buffer = getattr(
-        solver, f"trajectory_buffer_p{player_id}"
-    )
-    actual = buffer.num_transitions()
-
-    print(
-        f"Player {player_id}: "
-        f"{actual}/{INTERACTION_BUDGET} transitions"
-    )
-
-    assert actual == INTERACTION_BUDGET, (
-        f"Player {player_id}: unexpected interaction count"
-    )
-
-print("Both interaction budgets verified.")

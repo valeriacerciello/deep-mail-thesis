@@ -5,7 +5,7 @@ import torch.nn.functional as F
 
 from environments.grid_world import GridZeroSum, convert_gridzero_to_markov_game
 from environments.player import Player
-from additional_experiments.deep_mail_protorl import DeepProtoMAIL
+from thesis.algorithms.deep_mail_protorl import DeepProtoMAIL
 
 # Same configuration as the pilot
 SEED = 42
@@ -57,6 +57,10 @@ solver = DeepProtoMAIL(
     device=device,
     save_buffers=False
 )
+
+# Disable ONLY representation learning.
+# DQN training and novelty queue updates remain active.
+solver._update_proto_representation = lambda player_id: None
 
 # Fixed observations: evaluate exactly the same states before and after.
 observations = torch.stack([
@@ -124,111 +128,13 @@ print(stats)
 
 evaluate("AFTER TRAINING")
 
-# ============================================================
-# Novelty diagnostic: visited vs. unvisited states
-# ============================================================
 
-transitions = (
-    solver.trajectory_buffer_p1.get_all_transitions()
-)
+# Count states visited during exploration.
+transitions = solver.trajectory_buffer_p1.get_all_transitions()
+visited = {int(t.state_idx) for t in transitions}
 
-visited = set()
-
-for transition in transitions:
-    visited.add(int(transition.state_idx))
-
-    # Include next states when their indices are recorded.
-    if hasattr(transition, "next_state_idx"):
-        visited.add(int(transition.next_state_idx))
-
-visited_indices = sorted(visited)
-unvisited_indices = sorted(set(range(num_states)) - visited)
-
-encoder = solver.proto_encoder_p1
-queue = solver.proto_novelty_p1
-
-encoder.eval()
-
-with torch.no_grad():
-
-    # Encode every gridworld state using the FINAL encoder.
-    z = torch.cat([
-        encoder(batch.to(device))
-        for batch in observations.split(64)
-    ], dim=0)
-
-    z = F.normalize(z, dim=1)
-
-    # Use existing queue entries without changing the queue.
-    filled = int(queue.queue_filled.item())
-    stored = queue.queue[:filled].detach()
-
-    distances = torch.cdist(z, stored, p=2)
-
-    # Same k=3 novelty rule as our implementation.
-    rewards = distances.topk(
-        k=3,
-        dim=1,
-        largest=False
-    ).values[:, -1].cpu().numpy()
-
-visited_rewards = rewards[visited_indices]
-unvisited_rewards = rewards[unvisited_indices]
-
-print("\nVISITED VS. UNVISITED NOVELTY")
-print("Visited states:", len(visited_indices))
-print("Unvisited states:", len(unvisited_indices))
-print("Queue entries:", filled)
-
-print(
-    "Mean novelty - visited:",
-    float(visited_rewards.mean())
-)
-print(
-    "Mean novelty - unvisited:",
-    float(unvisited_rewards.mean())
-)
-print(
-    "Median novelty - visited:",
-    float(np.median(visited_rewards))
-)
-print(
-    "Median novelty - unvisited:",
-    float(np.median(unvisited_rewards))
-)
-
-print(
-    "Unvisited / visited mean ratio:",
-    float(
-        unvisited_rewards.mean()
-        / max(visited_rewards.mean(), 1e-12)
-    )
-)
-
-# ============================================================
-# Novelty discrimination: AUC
-# ============================================================
-
-# Compare every unvisited state against every visited state.
-comparisons = (
-    unvisited_rewards[:, None]
-    - visited_rewards[None, :]
-)
-
-auc = (
-    np.mean(comparisons > 0)
-    + 0.5 * np.mean(comparisons == 0)
-)
-
-print("\nNOVELTY DISCRIMINATION")
-print(f"AUC: {auc:.4f}")
-
-print(
-    "Visited reward range (10th-90th percentile):",
-    np.percentile(visited_rewards, [10, 90])
-)
-
-print(
-    "Unvisited reward range (10th-90th percentile):",
-    np.percentile(unvisited_rewards, [10, 90])
-)
+print("\nFROZEN ENCODER EXPLORATION")
+print("Unique visited states:", len(visited))
+print("State coverage (%):", 100 * len(visited) / num_states)
+print("Collected transitions:", len(transitions))
+print("Queue entries:", int(solver.proto_novelty_p1.queue_filled.item()))

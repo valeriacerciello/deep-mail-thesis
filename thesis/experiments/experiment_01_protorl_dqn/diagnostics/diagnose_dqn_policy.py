@@ -1,3 +1,4 @@
+import os
 import random
 import numpy as np
 import torch
@@ -5,10 +6,10 @@ import torch.nn.functional as F
 
 from environments.grid_world import GridZeroSum, convert_gridzero_to_markov_game
 from environments.player import Player
-from additional_experiments.deep_mail_protorl import DeepProtoMAIL
+from thesis.algorithms.deep_mail_protorl import DeepProtoMAIL
 
 # Same configuration as the pilot
-SEED = 42
+SEED = int(os.environ.get("PROTO_SEED", "42"))
 random.seed(SEED)
 np.random.seed(SEED)
 torch.manual_seed(SEED)
@@ -58,68 +59,67 @@ solver = DeepProtoMAIL(
     save_buffers=False
 )
 
-# Fixed observations: evaluate exactly the same states before and after.
+
+mode = os.environ.get("PROTO_MODE", "trained")
+
+if mode == "frozen":
+    solver._update_proto_representation = lambda player_id: None
+
+
+# Evaluate DQN on the same states before and after exploration.
 observations = torch.stack([
     solver._render_observation(i).cpu()
     for i in range(num_states)
 ])
 
-# Ground-truth player coordinates for each joint state.
-coordinates = np.asarray(game.all_states).reshape(num_states, 4)
-state_distances = np.abs(
-    coordinates[:, None, :] - coordinates[None, :, :]
-).sum(axis=2)
-
-near = state_distances == 1
-far = state_distances >= 8
-
-def evaluate(stage):
-    encoder = solver.proto_encoder_p1
-    encoder.eval()
+def inspect_policy(stage):
+    dqn = solver.dqn_p1
+    was_training = dqn.training
+    dqn.eval()
 
     with torch.no_grad():
-        representations = torch.cat([
-            encoder(batch.to(device)).cpu()
+        q = torch.cat([
+            dqn.get_all_q_values(batch.to(device)).cpu()
             for batch in observations.split(64)
-        ], dim=0)
+        ])
 
-        # Same normalization used by the novelty queue.
-        representations = F.normalize(representations, dim=1)
-        distances = torch.cdist(
-            representations, representations
-        ).numpy()
+        probs = torch.softmax(
+            torch.clamp(q / solver.temperature, -50, 50),
+            dim=1
+        )
 
-    print(f"\n{stage}")
-    print(
-        "Mean representation variability:",
-        f"{representations.std(dim=0).mean().item():.6f}"
-    )
-    print(
-        "Mean distance between nearby states:",
-        f"{distances[near].mean():.6f}"
-    )
-    print(
-        "Mean distance between distant states:",
-        f"{distances[far].mean():.6f}"
-    )
-    print(
-        "Distant / nearby distance ratio:",
-        f"{distances[far].mean() / max(distances[near].mean(), 1e-12):.6f}"
-    )
+        max_probs = probs.max(dim=1).values
+        entropy = -(probs * probs.clamp_min(1e-12).log()).sum(dim=1)
+        q_range = q.max(dim=1).values - q.min(dim=1).values
 
-print("Device:", device)
-print("Number of states:", num_states)
+    dqn.train(was_training)
 
-evaluate("BEFORE TRAINING")
+    print(f"\\n{stage}")
+    print("Mean maximum action probability:", max_probs.mean().item())
+    print("Mean action entropy:", entropy.mean().item())
+    print("Mean Q-value range:", q_range.mean().item())
+    print("States with max probability > 0.30:",
+          int((max_probs > 0.30).sum().item()), "/", num_states)
+
+
+inspect_policy("BEFORE EXPLORATION")
 
 stats = solver._run_proto_exploration(
     player_id=1,
     horizon=16,
-    interaction_budget=640,
+    interaction_budget=160,
     gradient_steps=1
 )
 
-print("\nEXPLORATION STATISTICS")
-print(stats)
+transitions = solver.trajectory_buffer_p1.get_all_transitions()
+visited = {int(t.state_idx) for t in transitions}
 
-evaluate("AFTER TRAINING")
+print(
+    f"RESULT: seed={SEED}, mode={mode}, "
+    f"states={len(visited)}, "
+    f"coverage={100 * len(visited) / num_states:.2f}%, "
+    f"representation_updates={stats['representation_updates']}"
+)
+
+
+inspect_policy("AFTER EXPLORATION")

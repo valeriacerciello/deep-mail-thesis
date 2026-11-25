@@ -1,4 +1,5 @@
 
+import os
 import logging
 import random
 import numpy as np
@@ -12,7 +13,7 @@ from environments.grid_world import (
 )
 from environments.player import Player
 
-from additional_experiments.deep_mail_protorl import DeepProtoMAIL
+from thesis.algorithms.deep_mail_protorl import DeepProtoMAIL
 from additional_experiments.utils import calc_exploitability_true_both
 
 
@@ -20,7 +21,7 @@ from additional_experiments.utils import calc_exploitability_true_both
 # 1. Experiment configuration
 # ============================================================
 
-SEED = 42
+SEED = int(os.environ.get("MAIL_SEED", "42"))
 GAMMA = 0.9
 HORIZON = 16
 INTERACTION_BUDGET = 160
@@ -193,3 +194,35 @@ for size, (mu, nu), loss_pair, count_pair in zip(
     print(f"Exploitability: {exploitability:.8f}")
 
 print("\nPilot experiment completed!")
+
+
+# Save trajectories for the reward-ablation comparison.
+import json
+import hashlib
+
+trace = {}
+
+for player_id in (1, 2):
+    trajectories = getattr(
+        solver, f"trajectory_buffer_p{player_id}"
+    ).get_trajectories()
+
+    trace[str(player_id)] = [
+        [
+            [
+                int(t.state_idx),
+                int(t.action.item()),
+                int(t.expert_action.item()),
+                hashlib.sha256(
+                    t.next_state.detach().cpu().numpy().tobytes()
+                ).hexdigest()[:16]
+            ]
+            for t in trajectory
+        ]
+        for trajectory in trajectories
+    ]
+
+path = Path("multiseed_logs/protorl_trajectories_seed" + str(SEED) + ".json")
+path.write_text(json.dumps(trace))
+
+print("Saved trajectory comparison data:", path)

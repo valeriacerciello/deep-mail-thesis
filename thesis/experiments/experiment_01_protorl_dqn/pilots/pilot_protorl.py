@@ -1,5 +1,4 @@
 
-import os
 import logging
 import random
 import numpy as np
@@ -13,7 +12,7 @@ from environments.grid_world import (
 )
 from environments.player import Player
 
-from additional_experiments.deep_mail_protorl import DeepProtoMAIL
+from thesis.algorithms.deep_mail_protorl import DeepProtoMAIL
 from additional_experiments.utils import calc_exploitability_true_both
 
 
@@ -21,11 +20,11 @@ from additional_experiments.utils import calc_exploitability_true_both
 # 1. Experiment configuration
 # ============================================================
 
-SEED = int(os.environ.get("MAIL_SEED", "42"))
+SEED = 42
 GAMMA = 0.9
 HORIZON = 16
 INTERACTION_BUDGET = 160
-DATASET_SIZES = [1, 5, 10, 15, 20]
+DATASET_SIZES = [1, 5, 10]
 BC_EPOCHS = 20
 
 random.seed(SEED)
@@ -127,16 +126,6 @@ solver = DeepProtoMAIL(
 # 5. Run exploration and behavioral cloning
 # ============================================================
 
-
-# Zero-reward control: preserve encoder training and queue updates.
-original_reward_fn = solver._compute_proto_reward
-
-def zero_intrinsic_reward(next_obs, player_id):
-    reward = original_reward_fn(next_obs, player_id)
-    return torch.zeros_like(reward)
-
-solver._compute_proto_reward = zero_intrinsic_reward
-
 policies, losses, counts = solver.run(
     horizon=HORIZON,
     epochs=BC_EPOCHS,
@@ -183,7 +172,7 @@ for player_id in (1, 2):
 # ============================================================
 
 print("\n" + "=" * 60)
-print("ZERO-REWARD CONTROL RESULTS")
+print("PROTORL PILOT RESULTS")
 print("=" * 60)
 
 for size, (mu, nu), loss_pair, count_pair in zip(

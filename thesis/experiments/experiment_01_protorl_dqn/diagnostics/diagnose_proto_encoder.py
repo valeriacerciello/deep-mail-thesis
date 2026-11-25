@@ -5,7 +5,7 @@ import torch.nn.functional as F
 
 from environments.grid_world import GridZeroSum, convert_gridzero_to_markov_game
 from environments.player import Player
-from additional_experiments.deep_mail_protorl import DeepProtoMAIL
+from thesis.algorithms.deep_mail_protorl import DeepProtoMAIL
 
 # Same configuration as the pilot
 SEED = 42
@@ -57,10 +57,6 @@ solver = DeepProtoMAIL(
     device=device,
     save_buffers=False
 )
-
-# Disable ONLY representation learning.
-# DQN training and novelty queue updates remain active.
-solver._update_proto_representation = lambda player_id: None
 
 # Fixed observations: evaluate exactly the same states before and after.
 observations = torch.stack([
@@ -127,14 +123,3 @@ print("\nEXPLORATION STATISTICS")
 print(stats)
 
 evaluate("AFTER TRAINING")
-
-
-# Count states visited during exploration.
-transitions = solver.trajectory_buffer_p1.get_all_transitions()
-visited = {int(t.state_idx) for t in transitions}
-
-print("\nFROZEN ENCODER EXPLORATION")
-print("Unique visited states:", len(visited))
-print("State coverage (%):", 100 * len(visited) / num_states)
-print("Collected transitions:", len(transitions))
-print("Queue entries:", int(solver.proto_novelty_p1.queue_filled.item()))

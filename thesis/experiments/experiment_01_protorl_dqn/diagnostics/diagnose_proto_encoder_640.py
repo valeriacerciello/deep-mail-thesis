@@ -5,7 +5,7 @@ import torch.nn.functional as F
 
 from environments.grid_world import GridZeroSum, convert_gridzero_to_markov_game
 from environments.player import Player
-from additional_experiments.deep_mail_protorl import DeepProtoMAIL
+from thesis.algorithms.deep_mail_protorl import DeepProtoMAIL
 
 # Same configuration as the pilot
 SEED = 42
@@ -115,7 +115,7 @@ evaluate("BEFORE TRAINING")
 stats = solver._run_proto_exploration(
     player_id=1,
     horizon=16,
-    interaction_budget=160,
+    interaction_budget=640,
     gradient_steps=1
 )
 

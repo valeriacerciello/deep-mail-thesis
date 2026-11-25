@@ -13,7 +13,7 @@ from environments.grid_world import (
 )
 from environments.player import Player
 
-from additional_experiments.deep_mail_protorl import DeepProtoMAIL
+from thesis.algorithms.deep_mail_protorl import DeepProtoMAIL
 from additional_experiments.utils import calc_exploitability_true_both
 
 
@@ -127,6 +127,16 @@ solver = DeepProtoMAIL(
 # 5. Run exploration and behavioral cloning
 # ============================================================
 
+
+# Zero-reward control: preserve encoder training and queue updates.
+original_reward_fn = solver._compute_proto_reward
+
+def zero_intrinsic_reward(next_obs, player_id):
+    reward = original_reward_fn(next_obs, player_id)
+    return torch.zeros_like(reward)
+
+solver._compute_proto_reward = zero_intrinsic_reward
+
 policies, losses, counts = solver.run(
     horizon=HORIZON,
     epochs=BC_EPOCHS,
@@ -173,7 +183,7 @@ for player_id in (1, 2):
 # ============================================================
 
 print("\n" + "=" * 60)
-print("PROTORL PILOT RESULTS")
+print("ZERO-REWARD CONTROL RESULTS")
 print("=" * 60)
 
 for size, (mu, nu), loss_pair, count_pair in zip(

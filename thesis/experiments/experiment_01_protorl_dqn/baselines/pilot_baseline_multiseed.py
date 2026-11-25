@@ -13,7 +13,7 @@ from environments.grid_world import (
 )
 from environments.player import Player
 
-from additional_experiments.deep_mail_protorl import DeepProtoMAIL
+from thesis.algorithms.deep_mail_fixed_budget import DeepWARMMAIL
 from additional_experiments.utils import calc_exploitability_true_both
 
 
@@ -102,7 +102,7 @@ logger.info("Expert policies loaded successfully.")
 # 4. Initialize ProtoRL-MAIL
 # ============================================================
 
-solver = DeepProtoMAIL(
+solver = DeepWARMMAIL(
     K=1,
     num_states=num_states,
     num_actions_p1=4,
@@ -126,16 +126,6 @@ solver = DeepProtoMAIL(
 # ============================================================
 # 5. Run exploration and behavioral cloning
 # ============================================================
-
-
-# Zero-reward control: preserve encoder training and queue updates.
-original_reward_fn = solver._compute_proto_reward
-
-def zero_intrinsic_reward(next_obs, player_id):
-    reward = original_reward_fn(next_obs, player_id)
-    return torch.zeros_like(reward)
-
-solver._compute_proto_reward = zero_intrinsic_reward
 
 policies, losses, counts = solver.run(
     horizon=HORIZON,
@@ -183,7 +173,7 @@ for player_id in (1, 2):
 # ============================================================
 
 print("\n" + "=" * 60)
-print("ZERO-REWARD CONTROL RESULTS")
+print("DQN-EXPLORE-BC BASELINE RESULTS")
 print("=" * 60)
 
 for size, (mu, nu), loss_pair, count_pair in zip(
@@ -204,3 +194,23 @@ for size, (mu, nu), loss_pair, count_pair in zip(
     print(f"Exploitability: {exploitability:.8f}")
 
 print("\nPilot experiment completed!")
+
+
+print("\nBASELINE BUDGET VERIFICATION")
+
+for player_id in (1, 2):
+    buffer = getattr(
+        solver, f"trajectory_buffer_p{player_id}"
+    )
+    actual = buffer.num_transitions()
+
+    print(
+        f"Player {player_id}: "
+        f"{actual}/{INTERACTION_BUDGET} transitions"
+    )
+
+    assert actual == INTERACTION_BUDGET, (
+        f"Player {player_id}: unexpected interaction count"
+    )
+
+print("Both interaction budgets verified.")
