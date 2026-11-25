@@ -67,3 +67,37 @@ The plotting script currently uses recorded numerical results.
 Experiment 2 will investigate replacing DQN exploration with a complete ProtoRL-style exploration agent adapted to discrete actions.
 
 The algorithmic design is not yet finalized.
+
+
+## Reference implementations
+
+### MAIL — Original paper implementation
+
+Paper: *Multi-agent imitation learning with function approximation:
+Linear Markov games and beyond*
+
+- Original paper-code commit: `39c0c7a`
+- Git tag: `mail-paper-original`
+- Author: Till Freihaut
+- Date: January 28, 2026
+
+The original snapshot is preserved in Git history.
+
+The current repository also contains later corrections and
+experimental adaptations, so the working branch should not
+be treated as an unmodified copy of the paper implementation.
+
+### ProtoRL — Original implementation
+
+Repository: https://github.com/denisyarats/proto
+
+- Commit: `e9899b422e5710d115eb22c13ff32d64cbcaa5c7`
+- Author: Denis Yarats
+- Date: May 2, 2021
+- Local reference: `~/thorv/paper_references/protorl-original/`
+
+This is a separate clone of the authors' implementation.
+It should be kept unchanged and used only as a reference.
+
+Our ProtoRL adaptations are developed independently
+inside `thesis/algorithms/`.
