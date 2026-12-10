@@ -32,3 +32,53 @@ def weight_init(module):
 
         if module.bias is not None:
             nn.init.zeros_(module.bias)
+
+
+def mlp(
+    input_dim,
+    hidden_dim,
+    output_dim,
+    hidden_depth,
+    output_mod=None,
+    use_ln=False,
+):
+    """Construct an MLP following the original ProtoRL architecture."""
+
+    if hidden_depth == 0:
+
+        layers = [
+            nn.Linear(input_dim, output_dim)
+        ]
+
+    else:
+
+        layers = [
+            nn.Linear(input_dim, hidden_dim)
+        ]
+
+        if use_ln:
+            layers += [
+                nn.LayerNorm(hidden_dim),
+                nn.Tanh(),
+            ]
+
+        else:
+            layers += [
+                nn.ReLU(inplace=True)
+            ]
+
+        for _ in range(hidden_depth - 1):
+
+            layers += [
+                nn.Linear(hidden_dim, hidden_dim),
+                nn.ReLU(inplace=True),
+            ]
+
+        layers.append(
+            nn.Linear(hidden_dim, output_dim)
+        )
+
+    if output_mod is not None:
+        layers.append(output_mod)
+
+    return nn.Sequential(*layers)
