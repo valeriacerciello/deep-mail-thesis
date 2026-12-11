@@ -9,6 +9,7 @@ Distributed under the MIT License (see LICENSE).
 """
 
 import torch.nn as nn
+import torch
 
 
 def weight_init(module):
@@ -82,3 +83,21 @@ def mlp(
         layers.append(output_mod)
 
     return nn.Sequential(*layers)
+
+
+@torch.no_grad()
+def soft_update_params(net, target_net, tau):
+    """Update target parameters using exponential moving averaging."""
+
+    if not 0.0 <= tau <= 1.0:
+        raise ValueError("tau must be in [0, 1]")
+
+    for param, target_param in zip(
+        net.parameters(),
+        target_net.parameters(),
+    ):
+
+        target_param.copy_(
+            tau * param + (1.0 - tau) * target_param
+        )
+
