@@ -222,7 +222,7 @@ for player_id in (1, 2):
         for trajectory in trajectories
     ]
 
-path = Path("multiseed_logs/protorl_trajectories_seed" + str(SEED) + ".json")
+path = Path("thesis/results/experiment_01_protorl_dqn/trajectories/protorl_trajectories_seed" + str(SEED) + ".json")
 path.write_text(json.dumps(trace))
 
 print("Saved trajectory comparison data:", path)

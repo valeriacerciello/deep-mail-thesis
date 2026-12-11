@@ -4,7 +4,7 @@ import matplotlib.pyplot as plt
 
 # Read results from the completed experiment.
 log_path = Path("logs/protorl_pilot_seed42.log")
-output_dir = Path("plots/protorl_pilot")
+output_dir = Path("thesis/results/experiment_01_protorl_dqn/pilot/plots")
 output_dir.mkdir(parents=True, exist_ok=True)
 
 log = log_path.read_text()

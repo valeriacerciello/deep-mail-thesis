@@ -30,7 +30,7 @@ The original MAIL implementation and existing project code remain in their origi
 
 ### Experimental outputs
 
-- `multiseed_logs/`: Recorded experimental results.
+- `thesis/results/`: Recorded experimental results, organized by experiment.
 - `plots/`: Generated figures.
 - `logs/`: Local logs (ignored by Git).
 - `results_all_algos/`: Previous baseline outputs (ignored by Git).

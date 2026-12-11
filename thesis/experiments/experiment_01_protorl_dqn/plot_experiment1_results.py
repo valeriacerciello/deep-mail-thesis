@@ -8,7 +8,7 @@ import matplotlib.pyplot as plt
 # Configuration
 # ============================================================
 
-OUTPUT_DIR = Path("plots/experiment1")
+OUTPUT_DIR = Path("thesis/results/experiment_01_protorl_dqn/plots")
 OUTPUT_DIR.mkdir(parents=True, exist_ok=True)
 
 SEEDS = [42, 43, 44, 45]
