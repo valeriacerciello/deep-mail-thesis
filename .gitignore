@@ -15,3 +15,6 @@ grid_expert_policies/
 
 # Generated exploration trajectory buffers
 data/trajectories/
+
+# Experiment 2 generated results
+/thesis/results/experiment_02_discrete_protorl/

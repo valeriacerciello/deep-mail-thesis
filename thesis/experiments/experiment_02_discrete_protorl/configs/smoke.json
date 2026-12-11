@@ -1,0 +1,52 @@
+
+{
+    "protocol": "cumulative",
+    "methods": ["dqn", "protorl"],
+    "seeds": [42],
+    "budgets": [16, 32],
+    "bc": {
+        "epochs": 2,
+        "batch_size": 8
+    },
+    "dqn": {
+        "hidden_dim": 32,
+        "replay_capacity": 64,
+        "batch_size": 8,
+        "gamma": 0.9,
+        "lr": 0.001,
+        "tau": 0.005,
+        "beta": 0.1,
+        "temperature": 1.0,
+        "gradient_steps": 2,
+        "t_max": 1000
+    },
+    "protorl": {
+        "num_random_steps": 8,
+        "replay_capacity": 64,
+        "agent": {
+            "batch_size": 8,
+            "num_seed_steps": 8,
+            "discount": 0.9,
+            "discount_mode": "constant",
+            "augmentation_padding": 2,
+            "target_entropy": 1.0,
+            "proj_dim": 16,
+            "pred_dim": 32,
+            "feature_dim": 16,
+            "hidden_dim": 32,
+            "hidden_depth": 2,
+            "T": 0.1,
+            "num_protos": 4,
+            "num_iters": 3,
+            "topk": 3,
+            "queue_size": 16,
+            "init_temperature": 0.1,
+            "lr": 0.001,
+            "actor_update_frequency": 2,
+            "critic_target_tau": 0.01,
+            "critic_target_update_frequency": 2,
+            "encoder_target_tau": 0.05,
+            "encoder_update_frequency": 2
+        }
+    }
+}
