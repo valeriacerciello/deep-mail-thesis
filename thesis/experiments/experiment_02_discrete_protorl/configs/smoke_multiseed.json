@@ -1,0 +1,85 @@
+{
+    "base_config": {
+        "protocol": "cumulative",
+        "methods": [
+            "dqn",
+            "protorl"
+        ],
+        "seeds": [
+            0
+        ],
+        "budgets": [
+            16,
+            80
+        ],
+        "bc": {
+            "epochs": 100,
+            "batch_size": 64
+        },
+        "dqn": {
+            "hidden_dim": 128,
+            "replay_capacity": 1000,
+            "batch_size": 64,
+            "gamma": 0.9,
+            "lr": 0.001,
+            "tau": 0.005,
+            "beta": 0.1,
+            "temperature": 1.0,
+            "gradient_steps": 20,
+            "t_max": 1000
+        },
+        "protorl": {
+            "num_random_steps": 64,
+            "replay_capacity": 5000,
+            "agent": {
+                "batch_size": 64,
+                "num_seed_steps": 64,
+                "discount": 0.99,
+                "discount_mode": "constant",
+                "augmentation_padding": 2,
+                "target_entropy": 1.0,
+                "proj_dim": 128,
+                "pred_dim": 512,
+                "feature_dim": 50,
+                "hidden_dim": 256,
+                "hidden_depth": 2,
+                "T": 0.1,
+                "num_protos": 64,
+                "num_iters": 3,
+                "topk": 3,
+                "queue_size": 256,
+                "init_temperature": 0.1,
+                "lr": 0.0001,
+                "actor_update_frequency": 2,
+                "critic_target_tau": 0.01,
+                "critic_target_update_frequency": 2,
+                "encoder_target_tau": 0.05,
+                "encoder_update_frequency": 2
+            }
+        }
+    },
+    "bc_gradient_updates": 4,
+    "variants": {
+        "dqn": {
+            "algorithm": "dqn"
+        },
+        "uniform": {
+            "algorithm": "uniform"
+        },
+        "protorl": {
+            "algorithm": "protorl",
+            "agent_overrides": {
+                "augmentation_padding": 0,
+                "num_protos": 8
+            }
+        },
+        "protorl_low_alpha": {
+            "algorithm": "protorl",
+            "agent_overrides": {
+                "augmentation_padding": 0,
+                "num_protos": 8,
+                "init_temperature": 0.01
+            }
+        }
+    }
+}
